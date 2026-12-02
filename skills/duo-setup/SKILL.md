@@ -28,6 +28,7 @@ test -d ios && echo has-ios
 git status --porcelain && git rev-parse --abbrev-ref HEAD
 flutter --version          # use the project's pinned Flutter (fvm/.fvmrc/CI) if it has one
 xcodebuild -version        # macOS only
+grep -n "platform :ios" ios/Podfile; grep -m1 "IPHONEOS_DEPLOYMENT_TARGET" ios/Runner.xcodeproj/project.pbxproj
 git ls-remote --tags https://github.com/himesh-m/duo_bridge.git
 ```
 
@@ -35,6 +36,7 @@ git ls-remote --tags https://github.com/himesh-m/duo_bridge.git
 - `git ls-remote` fails: stop. Say the repo is private and they need read access to `himesh-m/duo_bridge`, and git must be able to sign in to GitHub (as for `git clone`; `gh auth setup-git` does it). Nothing else.
 - Pick the highest `vX.Y.Z` tag from `ls-remote`. That's the `ref` you pin.
 - Xcode older than 27.1: the plugin uses iOS 27.1 APIs, so the iOS app **won't build** with it. Note it for step 3.
+- iOS deployment target below 15.0 (Podfile `platform :ios` missing or lower, or `IPHONEOS_DEPLOYMENT_TARGET` lower): the plugin's pod needs iOS 15, and Xcode 27 only builds pods for 15.0+. Note it for step 3.
 - Record the baseline: `flutter analyze 2>&1 | tail -1` (issue count) and `flutter test` (pass/fail). Later you compare against this, so issues that were already there aren't blamed on you.
 
 ## 2. Survey the app (read-only)
@@ -58,6 +60,7 @@ Use **one** `AskUserQuestion` call (at most 4 questions; put your recommendation
 
 - **Branch**, if the tree is dirty or HEAD is a release branch (`main`, `master`, `staging`, `release/*`): "Create `feat/iphone-duo` from here", "Work on the current branch", "Stop so I can commit first".
 - **Xcode < 27.1**: "Set up anyway (iOS builds need Xcode 27.1+ later)" or "Stop".
+- **iOS deployment target < 15.0**: "Raise it to iOS 15.0 (drops iOS 13–14 devices)" or "Stop". Say which iOS versions they'd stop supporting.
 - **Second pane when half-open**: the candidate from survey item 4 (name the screen), "App name/logo panel", "None: just keep the shell off the fold".
 - **Tabs**: "Move the bottom tabs to the empty strip on the right, below the camera (closed, half-open and open)" or "Keep the tabs at the bottom".
 - **Popups**: "Show dialogs and sheets on the right half when half-open or open" or "Leave popups as they are".
@@ -77,7 +80,17 @@ Don't ask about things with an obvious default (debug overlay flag, test placeme
        ref: vX.Y.Z   # highest tag from step 1
    ```
 
-   Then `flutter pub get`. On macOS also `cd ios && pod install` (only `duo_bridge` lines should change in `Podfile.lock`). If `flutter pub get` fails on git auth, stop with the access instructions from step 1.
+   Then `flutter pub get`. If it fails on git auth, stop with the access instructions from step 1.
+
+   **iOS 15** (if the target was lower and the user agreed): in `ios/Podfile` set `platform :ios, '15.0'`, and inside `post_install`'s `installer.pods_project.targets.each` loop, after `flutter_additional_ios_build_settings(target)`, add:
+
+   ```ruby
+   target.build_configurations.each do |config|
+     config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+   end
+   ```
+
+   and set every `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Runner.xcodeproj/project.pbxproj` to `15.0`. Then let `flutter build ios` (step 6) run `pod install`; only `duo_bridge` and target lines should change in `Podfile.lock`. Don't run `pod install` by hand on a project Flutter hasn't built yet: its xcconfig includes don't exist then.
 
 2. **Scope**: wrap the app widget once, at `runApp`, so every route (and the `MaterialApp` builder) can read the fold. Do it in every entrypoint:
 
