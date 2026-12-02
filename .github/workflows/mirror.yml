@@ -1,0 +1,31 @@
+name: Mirror to ihimesh7/duo_bridge
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  delete:
+  workflow_dispatch:
+
+jobs:
+  mirror:
+    if: github.repository == 'himesh-m/duo_bridge'
+    runs-on: ubuntu-latest
+    env:
+      MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+    steps:
+      - name: Skip when MIRROR_TOKEN isn't set
+        if: env.MIRROR_TOKEN == ''
+        run: echo "::warning::Add a MIRROR_TOKEN secret (ihimesh7 token with Contents read/write on duo_bridge) to sync the mirror."
+      - uses: actions/checkout@v4
+        if: env.MIRROR_TOKEN != ''
+        with:
+          fetch-depth: 0
+      - name: Push every branch and tag to the mirror
+        if: env.MIRROR_TOKEN != ''
+        run: |
+          git fetch --tags --force origin
+          git remote set-head origin -d || true
+          git push --force --prune \
+            "https://x-access-token:${MIRROR_TOKEN}@github.com/ihimesh7/duo_bridge.git" \
+            'refs/remotes/origin/*:refs/heads/*' 'refs/tags/*:refs/tags/*'

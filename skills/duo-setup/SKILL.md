@@ -11,7 +11,7 @@ One command adds iPhone Duo support to the Flutter app in the current folder: it
 
 ## Rules
 
-- **The package comes from its repo, nothing else.** Add it as a git dependency on `https://github.com/himesh-m/duo_bridge.git`, pinned to a release tag. Never copy its source into the app, never use a `path:` dependency, never vendor or fork it, never use pub.dev or the mirror. If the repo can't be reached, stop and tell the user how to get access (step 1). No workarounds.
+- **The package comes from its repo, nothing else.** Add it as a git dependency on `https://github.com/himesh-m/duo_bridge.git`, pinned to a release tag. Never copy its source into the app, never use a `path:` dependency, never vendor or fork it, never use pub.dev or the mirror. If the repo can't be reached, stop and say why (step 1). No workarounds.
 - Change nothing until the user has answered step 3.
 - Don't commit, push or open a PR unless the user asks. Don't switch branches without their answer.
 - Keep edits surgical: don't reformat files you touch beyond your own lines, don't refactor unrelated code. Follow the project's `CLAUDE.md`, lints and existing patterns over anything here.
@@ -33,7 +33,7 @@ git ls-remote --tags https://github.com/himesh-m/duo_bridge.git
 ```
 
 - Not a Flutter app, or no `ios/` folder: stop and say why (the package is iOS-only; Android foldables already work through Flutter's own `MediaQuery.displayFeatures`).
-- `git ls-remote` fails: stop. Say the repo is private and they need read access to `himesh-m/duo_bridge`, and git must be able to sign in to GitHub (as for `git clone`; `gh auth setup-git` does it). Nothing else.
+- `git ls-remote` fails: stop. The repo is public, so it's a network or git problem; show the error and say so. Nothing else.
 - Pick the highest `vX.Y.Z` tag from `ls-remote`. That's the `ref` you pin.
 - Xcode older than 27.1: the plugin uses iOS 27.1 APIs, so the iOS app **won't build** with it. Note it for step 3.
 - iOS deployment target below 15.0 (Podfile `platform :ios` missing or lower, or `IPHONEOS_DEPLOYMENT_TARGET` lower): the plugin's pod needs iOS 15, and Xcode 27 only builds pods for 15.0+. Note it for step 3.
@@ -80,7 +80,7 @@ Don't ask about things with an obvious default (debug overlay flag, test placeme
        ref: vX.Y.Z   # highest tag from step 1
    ```
 
-   Then `flutter pub get`. If it fails on git auth, stop with the access instructions from step 1.
+   Then `flutter pub get`. If it fails to fetch the repo, stop as in step 1.
 
    **iOS 15** (if the target was lower and the user agreed): in `ios/Podfile` set `platform :ios, '15.0'`, and inside `post_install`'s `installer.pods_project.targets.each` loop, after `flutter_additional_ios_build_settings(target)`, add:
 
