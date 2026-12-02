@@ -11,7 +11,7 @@ One command adds iPhone Duo support to the Flutter app in the current folder: it
 
 ## Rules
 
-- **The package comes from its repo, nothing else.** Add it as a git dependency on `https://github.com/himesh-m/duo_bridge.git`, pinned to a release tag. Never copy its source into the app, never use a `path:` dependency, never vendor or fork it, never use pub.dev or the mirror. If the repo can't be reached, stop and say why (step 1). No workarounds.
+- **The package comes from its repo, nothing else.** Add it as a git dependency on `https://github.com/himesh-m/duo_bridge.git`, pinned to a release tag. Never copy its source into the app, never use a `path:` dependency, never vendor or fork it, never use pub.dev or another copy of the repo. If the repo can't be reached, stop and say why (step 1). No workarounds.
 - Change nothing until the user has answered step 3.
 - Don't commit, push or open a PR unless the user asks. Don't switch branches without their answer.
 - Keep edits surgical: don't reformat files you touch beyond your own lines, don't refactor unrelated code. Follow the project's `CLAUDE.md`, lints and existing patterns over anything here.
