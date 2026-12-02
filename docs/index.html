@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>duo_bridge and /duo-setup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column, a fold-coloured rule as the page's single motif, commands as copyable blocks. */
+:root {
+  --bg: #f6f7fb; --surface: #ffffff; --fg: #161a26; --muted: #5b6274; --line: #dde1ec;
+  --accent: #2348d8; --fold: #2348d8; --cam: #c8344a; --code-bg: #eef1f8;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10131c; --surface: #171b27; --fg: #e8ebf3; --muted: #9aa2b6; --line: #2a3042;
+  --accent: #7f9bff; --fold: #4f6fe8; --cam: #ef6b7e; --code-bg: #1d2232; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #10131c; --surface: #171b27; --fg: #e8ebf3; --muted: #9aa2b6; --line: #2a3042;
+  --accent: #7f9bff; --fold: #4f6fe8; --cam: #ef6b7e; --code-bg: #1d2232; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 760px; margin: 0 auto; padding-block: 40px 64px; display: grid; gap: 40px; }
+header { display: grid; gap: 12px; border-left: 6px solid var(--fold); padding-left: 18px; }
+h1 { font: 600 2.1rem/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 1.3rem/1.3 var(--display); margin: 0 0 12px; text-wrap: balance; }
+h3 { font: 600 1rem/1.4 var(--body); margin: 18px 0 6px; }
+p { margin: 0 0 10px; max-width: 65ch; }
+.lede { color: var(--muted); font-size: 1.05rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font: 500 12px/1 var(--mono); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; color: var(--muted); background: var(--surface); }
+.cmd { position: relative; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 84px 12px 14px; margin: 8px 0 12px; overflow-x: auto; }
+.cmd pre { margin: 0; font: 13px/1.55 var(--mono); white-space: pre; }
+.cmd button { position: absolute; top: 8px; right: 8px; font: 500 12px var(--body); color: var(--accent); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+.cmd button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font: 13px var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--accent); }
+ol, ul { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 6px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+figure img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+figcaption { color: var(--muted); font-size: 13px; }
+.legend { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+.note { border-left: 3px solid var(--cam); padding: 4px 0 4px 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <h1>duo_bridge and /duo-setup</h1>
+    <p class="lede">iPhone Duo support for Flutter apps. The package reads the fold and hinge from iOS. The Claude Code skill adds it to an app and fixes the layout in one command.</p>
+    <div class="meta">
+      <span class="pill">v0.2.0</span>
+      <span class="pill">iOS only</span>
+      <span class="pill">Xcode 27.1+</span>
+      <span class="pill">iOS 15+ target</span>
+      <span class="pill">public repo</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Where it lives</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Repo</th><th>Use</th></tr>
+      <tr><td><a href="https://github.com/himesh-m/duo_bridge">github.com/himesh-m/duo_bridge</a></td><td>Install from here. The skill only ever pulls the package from this repo, as a git dependency pinned to a release tag.</td></tr>
+      <tr><td><a href="https://github.com/ihimesh7/duo_bridge">github.com/ihimesh7/duo_bridge</a></td><td>Same commits and tags, updated together with the one above. Install from <code>himesh-m</code>.</td></tr>
+    </table></div>
+    <p style="margin-top:10px">Both repos are public, so anyone can install without signing in to GitHub.</p>
+  </section>
+
+  <section>
+    <h2>Set up an app in one command</h2>
+    <h3>1. Install the skill (once per machine)</h3>
+    <div class="cmd"><pre id="install">git clone --depth 1 https://github.com/himesh-m/duo_bridge.git ~/.claude/duo_bridge && mkdir -p ~/.claude/skills && ln -sfn ~/.claude/duo_bridge/skills/duo-setup ~/.claude/skills/duo-setup</pre><button type="button" data-copy="install">Copy</button></div>
+    <h3>2. Run it in your Flutter app's folder, in Claude Code</h3>
+    <div class="cmd"><pre id="run">/duo-setup</pre><button type="button" data-copy="run">Copy</button></div>
+    <p>Use <code>/duo-setup check</code> to audit only: it reports what it would change and changes nothing.</p>
+    <h3>Update the skill later</h3>
+    <div class="cmd"><pre id="update">git -C ~/.claude/duo_bridge pull</pre><button type="button" data-copy="update">Copy</button></div>
+  </section>
+
+  <section>
+    <h2>What the command does</h2>
+    <ol>
+      <li><strong>Checks the project, read-only.</strong> Flutter app with an <code>ios/</code> folder, git state, Xcode version, iOS deployment target, and whether the repo is reachable. Records the analyze and test baseline.</li>
+      <li><strong>Surveys the app.</strong> Entry points, the app widget, the main screen with the tab bar, a screen that could sit beside it, pre-login screens, popups and the iOS project settings.</li>
+      <li><strong>Asks before changing anything</strong>, in one set of questions, only what applies:
+        <ul>
+          <li>a new <code>feat/iphone-duo</code> branch, if the tree is dirty or you're on a release branch;</li>
+          <li>going ahead on Xcode older than 27.1, or raising the iOS target to 15.0;</li>
+          <li>which screen goes beside the main screen when half-open;</li>
+          <li>tabs on the right strip or at the bottom, and popups on the right half or as they are;</li>
+          <li>removing <code>UIRequiresFullScreen</code>, if the app sets it.</li>
+        </ul>
+      </li>
+      <li><strong>Sets up.</strong> Adds the git dependency pinned to the latest tag, wraps the app in <code>DuoScope</code>, and adds the debug overlay and the layout widgets to <code>MaterialApp.builder</code>.</li>
+      <li><strong>Fixes the layout.</strong> Keeps every screen off the fold. When half-open, the main screen moves to one side with the chosen screen on the other, and its duplicate tab is hidden. Tabs move to the strip below the camera, and popups open on the right half.</li>
+      <li><strong>Verifies.</strong> Analyze with no new issues, tests passing plus new fold tests, an iOS simulator build, and screenshots closed, half-open and open on the iPhone Duo simulator.</li>
+      <li><strong>Reports.</strong> What changed, your choices, the check results and what's left. It never commits or pushes unless you ask.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Tested on a fresh app</h2>
+    <p>A new <code>flutter create</code> app, with the package pulled from <code>himesh-m/duo_bridge</code> at <code>v0.2.0</code> and wired as the skill describes. Analyze is clean, the fold test passes, and it builds and runs on the iPhone Duo simulator. That run showed a new Flutter app targets iOS 13 while the plugin needs 15, so the skill now asks to raise the target and does it.</p>
+    <div class="shots">
+      <figure><img alt="Half-open: home screen left of the fold, news right, tabs in the right strip" src="images/half-open.jpg"><figcaption>Half-open: home left of the fold, news right, tabs in the strip below the camera.</figcaption></figure>
+      <figure><img alt="Half-open: a dialog shown on the right half" src="images/popup.jpg"><figcaption>A dialog opens on the right half instead of across the fold.</figcaption></figure>
+    </div>
+    <p style="margin-top:10px;color:var(--muted);font-size:13px"><span class="legend" style="background:var(--fold)"></span>fold &nbsp; <span class="legend" style="background:var(--cam)"></span>camera area, painted by the debug overlay (<code>--dart-define=DUO_DEBUG=true</code>).</p>
+  </section>
+
+  <section>
+    <h2>Add it by hand</h2>
+    <div class="cmd"><pre id="dep">dependencies:
+  duo_bridge:
+    git:
+      url: https://github.com/himesh-m/duo_bridge.git
+      ref: v0.2.0</pre><button type="button" data-copy="dep">Copy</button></div>
+    <div class="cmd"><pre id="scope">runApp(const DuoScope(child: MyApp()));</pre><button type="button" data-copy="scope">Copy</button></div>
+    <p>Build with Xcode 27.1 or later. Set the iOS target to 15.0 in the Podfile, in the pods' <code>post_install</code>, and in the Runner project.</p>
+  </section>
+
+  <section>
+    <h2>API</h2>
+    <div class="table-wrap"><table>
+      <tr><th>API</th><th>Use for</th></tr>
+      <tr><td><code>DuoScope.of(context).activeFold</code></td><td>Layout. Non-null only while half-open, in Flutter view coordinates.</td></tr>
+      <tr><td><code>FoldCompanionLayout</code></td><td>Moves a screen to one side of the fold and shows a companion on the other. Keeps the screen's state and gives each pane its own size. Nested layouts take over from outer ones.</td></tr>
+      <tr><td><code>FoldCompanionLayout.companionShowing</code></td><td>True while the companion is beside the screen, so you can hide a duplicate.</td></tr>
+      <tr><td><code>FoldSplit</code></td><td>Lower-level two-pane split around the fold.</td></tr>
+      <tr><td><code>duoSideStrip(context)</code></td><td>The empty strip on the right below the camera, for a vertical tab bar. Null on other phones.</td></tr>
+      <tr><td><code>DuoPopupSide</code></td><td>In <code>MaterialApp.builder</code>: dialogs, sheets and menus open on the right half when half-open or open.</td></tr>
+      <tr><td><code>DuoDebugOverlay</code></td><td>Paints the fold and camera areas for checking screens.</td></tr>
+      <tr><td><code>hingeAngle</code>, <code>hingeStatus</code></td><td>Input and animation only. Apple advises against driving layout from the hinge.</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Limits</h2>
+    <ul>
+      <li>iOS only. Android foldables already work with Flutter's own <code>MediaQuery.displayFeatures</code>.</li>
+      <li>The fold rect can arrive a frame after the hinge moves; layout follows the fold regions only.</li>
+      <li>Apps with several Flutter views (add-to-app) need a change in the plugin's <code>findFlutterView()</code>.</li>
+      <li>Full-page overlays drawn in a <code>Stack</code> aren't popups, so they still cover the whole app area.</li>
+    </ul>
+    <p class="note">If the repo can't be reached, the skill stops and shows the error. It never copies the package into your app or uses another source.</p>
+  </section>
+</main>
+
+<script>
+document.querySelectorAll('button[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var el = document.getElementById(b.getAttribute('data-copy'));
+    var text = el.textContent;
+    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+    var select = function () { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected'; };
+    try { navigator.clipboard.writeText(text).then(done, select); } catch (e) { select(); }
+  });
+});
+</script>
+</body>
+</html>

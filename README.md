@@ -4,6 +4,8 @@ iPhone Duo (foldable iPhone) support for Flutter. Flutter doesn't report the fol
 
 It's public, at [himesh-m/duo_bridge](https://github.com/himesh-m/duo_bridge) and [ihimesh7/duo_bridge](https://github.com/ihimesh7/duo_bridge). Both repos hold the same commits and tags; install from `himesh-m`.
 
+**Guide with screenshots:** https://himesh-m.github.io/duo_bridge/ (source: [`docs/index.html`](docs/index.html))
+
 It also ships a Claude Code skill, **`/duo-setup`**, that adds the package to an app and fixes its layout in one command.
 
 ## Set up an app with Claude Code (one command)

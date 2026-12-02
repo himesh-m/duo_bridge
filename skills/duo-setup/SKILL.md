@@ -3,6 +3,8 @@ name: duo-setup
 description: Sets up iPhone Duo (foldable iPhone) support in a Flutter app with the duo_bridge package from github.com/himesh-m/duo_bridge, then fixes the app's layout so nothing sits on the fold. Use when asked to add iPhone Duo, foldable, fold or hinge support to a Flutter app, to make screens avoid the fold, or when the user types /duo-setup. "/duo-setup check" only audits and changes nothing.
 ---
 
+Full guide with screenshots: https://himesh-m.github.io/duo_bridge/ (in this repo at `docs/index.html`). Point the user to it in the report.
+
 # duo-setup
 
 One command adds iPhone Duo support to the Flutter app in the current folder: it pulls `duo_bridge` from its repo, wires it in, fixes the layout, verifies, and reports. You ask the user the few questions that need their call **before** changing anything.
