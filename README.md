@@ -2,7 +2,7 @@
 
 iPhone Duo (foldable iPhone) support for Flutter. Flutter doesn't report the fold on iOS yet, so this small native bridge reads the fold and hinge from UIKit and gives you widgets that keep screens, tabs and popups off the fold. When Flutter supports the fold natively, drop the package.
 
-It's public, at [himesh-m/duo_bridge](https://github.com/himesh-m/duo_bridge) and [ihimesh7/duo_bridge](https://github.com/ihimesh7/duo_bridge). Both repos hold the same commits and tags; install from `himesh-m`.
+It's public, at [himesh-m/duo_bridge](https://github.com/himesh-m/duo_bridge).
 
 **Guide with screenshots:** https://himesh-m.github.io/duo_bridge/ (source: [`docs/index.html`](docs/index.html))
 
