@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'duo_bridge'
-  s.version          = '0.1.0'
+  s.version          = '0.2.1'
   s.summary          = 'iPhone Duo fold and hinge bridge for Flutter (local package).'
   s.description      = 'Reads UIView.reservedRegions and UIHingeInteraction and streams them to Dart.'
   s.homepage         = 'https://example.invalid/duo_bridge'
