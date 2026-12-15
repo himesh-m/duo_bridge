@@ -60,7 +60,7 @@ figcaption { color: var(--muted); font-size: 13px; }
     <h1>duo_bridge and /duo-setup</h1>
     <p class="lede">iPhone Duo support for Flutter apps. The package reads the fold and hinge from iOS. The Claude Code skill adds it to an app and fixes the layout in one command.</p>
     <div class="meta">
-      <span class="pill">v0.2.0</span>
+      <span class="pill">v0.2.1</span>
       <span class="pill">iOS only</span>
       <span class="pill">Xcode 27.1+</span>
       <span class="pill">iOS 15+ target</span>
@@ -126,7 +126,7 @@ figcaption { color: var(--muted); font-size: 13px; }
   duo_bridge:
     git:
       url: https://github.com/himesh-m/duo_bridge.git
-      ref: v0.2.0</pre><button type="button" data-copy="dep">Copy</button></div>
+      ref: v0.2.1</pre><button type="button" data-copy="dep">Copy</button></div>
     <div class="cmd"><pre id="scope">runApp(const DuoScope(child: MyApp()));</pre><button type="button" data-copy="scope">Copy</button></div>
     <p>Build with Xcode 27.1 or later. Set the iOS target to 15.0 in the Podfile, in the pods' <code>post_install</code>, and in the Runner project.</p>
   </section>
@@ -151,7 +151,7 @@ figcaption { color: var(--muted); font-size: 13px; }
     <ul>
       <li>iOS only. Android foldables already work with Flutter's own <code>MediaQuery.displayFeatures</code>.</li>
       <li>The fold rect can arrive a frame after the hinge moves; layout follows the fold regions only.</li>
-      <li>Apps with several Flutter views (add-to-app) need a change in the plugin's <code>findFlutterView()</code>.</li>
+      <li>Add-to-app: each Flutter engine follows its own view, so several Flutter views (one engine each) and a cached engine reused across screens work. One engine drawing into several views at once isn't covered; Flutter on iOS doesn't offer that yet.</li>
       <li>Full-page overlays drawn in a <code>Stack</code> aren't popups, so they still cover the whole app area.</li>
     </ul>
     <p class="note">If the repo can't be reached, the skill stops and shows the error. It never copies the package into your app or uses another source.</p>

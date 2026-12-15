@@ -40,7 +40,7 @@ dependencies:
   duo_bridge:
     git:
       url: https://github.com/himesh-m/duo_bridge.git
-      ref: v0.2.0
+      ref: v0.2.1
 ```
 
 ```dart
@@ -73,4 +73,4 @@ flutter test   # in the repo root; fake states through DuoScope(stream:), no dev
 
 - iOS only. Android foldables already work with Flutter's `MediaQuery.displayFeatures`.
 - The fold rect can arrive a frame after the hinge changes; layout follows the regions only, as Apple advises.
-- The plugin finds the Flutter view through the window scenes; add-to-app setups with several Flutter views need a change in `findFlutterView()`.
+- Add-to-app: each Flutter engine follows its own view, so several Flutter views (one engine each) and a cached engine reused across screens both work. One engine drawing into several views at once isn't covered; Flutter on iOS doesn't offer that yet.

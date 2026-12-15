@@ -1,3 +1,7 @@
+## 0.2.1
+
+- Add-to-app: each Flutter engine now watches its own view instead of the first Flutter view on screen, so apps with several Flutter views get the right fold in each. A cached engine that moves to a new view controller takes the fold with it.
+
 ## 0.2.0
 
 - `FoldCompanionLayout`: moves a screen to one side of the fold when half-open and shows a companion on the other, keeping the screen's state; layouts nest, and `FoldCompanionLayout.companionShowing` tells the screen when its companion is beside it.

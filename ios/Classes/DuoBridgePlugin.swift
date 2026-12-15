@@ -16,9 +16,15 @@ public final class DuoBridgePlugin: NSObject, FlutterPlugin, FlutterStreamHandle
   private var sink: FlutterEventSink?
   private var probe: UIView?
   private var lastPayload: NSDictionary?
+  // Stops retries left over from an earlier listen.
+  private var listenGeneration = 0
+  // Each engine registers its own instance; this ties it to that engine's view.
+  // Strong is safe: the registrar holds its engine weakly.
+  private var registrar: FlutterPluginRegistrar?
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = DuoBridgePlugin()
+    instance.registrar = registrar
     let channel = FlutterEventChannel(
       name: "duo_bridge/state",
       binaryMessenger: registrar.messenger()
@@ -33,13 +39,16 @@ public final class DuoBridgePlugin: NSObject, FlutterPlugin, FlutterStreamHandle
     eventSink events: @escaping FlutterEventSink
   ) -> FlutterError? {
     sink = events
-    MainActor.assumeIsolated { self.attachProbe(attempt: 0) }
+    listenGeneration += 1
+    let generation = listenGeneration
+    MainActor.assumeIsolated { self.attachProbe(attempt: 0, generation: generation) }
     return nil
   }
 
   public func onCancel(withArguments arguments: Any?) -> FlutterError? {
     sink = nil
     lastPayload = nil
+    listenGeneration += 1
     MainActor.assumeIsolated {
       self.probe?.removeFromSuperview()
       self.probe = nil
@@ -50,29 +59,34 @@ public final class DuoBridgePlugin: NSObject, FlutterPlugin, FlutterStreamHandle
   // MARK: Probe lifecycle
 
   @MainActor
-  private func attachProbe(attempt: Int) {
-    guard sink != nil, probe == nil else { return }
+  private func attachProbe(attempt: Int, generation: Int) {
+    guard sink != nil, probe == nil, generation == listenGeneration else { return }
 
     guard #available(iOS 27.1, *) else {
       send(["supported": false])
       return
     }
 
-    // The Flutter view may not be in a window yet on a cold start; retry briefly.
-    guard let host = Self.findFlutterView() else {
-      if attempt < 30 {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-          self?.attachProbe(attempt: attempt + 1)
-        }
-      } else {
-        send(["supported": false])
+    // The view may not be in a window yet: on a cold start, or for an add-to-app
+    // engine started before its view controller. Retry fast for 3 s, then
+    // report no fold and keep checking once a second until the view shows up.
+    guard let host = hostView() else {
+      if attempt == 30 { send(["supported": false]) }
+      let delay: TimeInterval = attempt < 30 ? 0.1 : 1
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        self?.attachProbe(attempt: attempt + 1, generation: generation)
       }
       return
     }
 
-    let probe = DuoProbeView(frame: host.bounds) { [weak self] payload in
-      self?.send(payload)
-    }
+    let probe = DuoProbeView(
+      frame: host.bounds,
+      onChange: { [weak self] payload in self?.send(payload) },
+      onLeftWindow: { [weak self] in
+        guard let self else { return }
+        self.followEngine(attempt: 0, generation: self.listenGeneration)
+      }
+    )
     probe.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     probe.isUserInteractionEnabled = false
     probe.backgroundColor = .clear
@@ -80,6 +94,24 @@ public final class DuoBridgePlugin: NSObject, FlutterPlugin, FlutterStreamHandle
     probe.accessibilityElementsHidden = true
     host.insertSubview(probe, at: 0)
     self.probe = probe
+  }
+
+  /// A cached add-to-app engine can move to a new view controller. When the
+  /// probe's view leaves the screen, move the probe to the engine's current
+  /// view once it shows; if the same view comes back, nothing to do.
+  @MainActor
+  private func followEngine(attempt: Int, generation: Int) {
+    guard sink != nil, generation == listenGeneration, let probe,
+          probe.window == nil else { return }
+    if let host = hostView(), host !== probe.superview {
+      probe.frame = host.bounds
+      host.insertSubview(probe, at: 0)
+      return
+    }
+    let delay: TimeInterval = attempt < 30 ? 0.1 : 1
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+      self?.followEngine(attempt: attempt + 1, generation: generation)
+    }
   }
 
   private func send(_ payload: [String: Any]) {
@@ -91,6 +123,18 @@ public final class DuoBridgePlugin: NSObject, FlutterPlugin, FlutterStreamHandle
 
   // MARK: Finding the Flutter view
 
+  /// The view this plugin's engine draws into, once it is in a window. With
+  /// several Flutter views (add-to-app), each engine tracks only its own.
+  /// Falls back to a window search only if the registrar is gone.
+  @MainActor
+  private func hostView() -> UIView? {
+    guard let registrar else { return Self.findFlutterView() }
+    guard let vc = registrar.viewController else { return nil }
+    guard vc.isViewLoaded, vc.view.window != nil else { return nil }
+    return vc.view
+  }
+
+  /// Fallback: the first Flutter view in any window scene.
   @MainActor
   private static func findFlutterView() -> UIView? {
     for scene in UIApplication.shared.connectedScenes {
@@ -122,14 +166,20 @@ public final class DuoBridgePlugin: NSObject, FlutterPlugin, FlutterStreamHandle
 @available(iOS 27.1, *)
 final class DuoProbeView: UIView {
   private let onChange: ([String: Any]) -> Void
+  private let onLeftWindow: @MainActor () -> Void
   private var hinge: [String: Any]?
   private var divisions: [[String: Any]] = []
   private var occlusions: [[String: Any]] = []
 
   override class var requiresConstraintBasedLayout: Bool { true }
 
-  init(frame: CGRect, onChange: @escaping ([String: Any]) -> Void) {
+  init(
+    frame: CGRect,
+    onChange: @escaping ([String: Any]) -> Void,
+    onLeftWindow: @escaping @MainActor () -> Void
+  ) {
     self.onChange = onChange
+    self.onLeftWindow = onLeftWindow
     super.init(frame: frame)
 
     // Hinge = input signal (angle, status). Apple: don't use it for layout.
@@ -160,7 +210,12 @@ final class DuoProbeView: UIView {
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
-    setNeedsUpdateConstraints()
+    if window == nil {
+      // Let UIKit finish the move before the plugin acts on it.
+      DispatchQueue.main.async { [weak self] in self?.onLeftWindow() }
+    } else {
+      setNeedsUpdateConstraints()
+    }
   }
 
   // Regions = layout signal. UIKit re-runs this when regions change.
